@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CursedManga — Attack on Titan: Before the Fall</title>
+  <title>CursedManga</title>
   <style>
     :root {
       --bg: #0d0f14;
@@ -17,14 +17,17 @@
     body {
       margin: 0;
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
+      background:
+        radial-gradient(circle at top, rgba(225, 29, 72, 0.14), transparent 55%),
+        var(--bg);
       color: var(--text);
+      min-height: 100vh;
     }
     header {
       position: sticky;
       top: 0;
       z-index: 20;
-      display: flex;
+      display: none;
       flex-wrap: wrap;
       gap: 10px;
       align-items: center;
@@ -34,6 +37,7 @@
       backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--border);
     }
+    header.visible { display: flex; }
     .title-group { display: flex; flex-direction: column; gap: 2px; }
     .title-group h1 { margin: 0; font-size: 16px; }
     .title-group span { font-size: 12px; color: var(--muted); }
@@ -49,7 +53,129 @@
       max-width: 240px;
     }
     button.active { background: var(--accent); border-color: var(--accent); }
-    main { max-width: 960px; margin: 20px auto; padding: 0 12px 48px; }
+
+    /* Giriş / Karşılama Ekranı */
+    .landing {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 36px 16px 64px;
+      display: flex;
+      flex-direction: column;
+      gap: 36px;
+    }
+    .welcome-hero {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+    .welcome-title {
+      margin: 0;
+      font-size: clamp(34px, 7vw, 64px);
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+      font-weight: 800;
+    }
+    .welcome-title span { color: var(--accent); }
+    .welcome-sub {
+      margin: 0;
+      max-width: 620px;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.5;
+    }
+    .hero-frame {
+      width: 100%;
+      max-width: 860px;
+      aspect-ratio: 16 / 9;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      position: relative;
+    }
+    .hero-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .hero-fallback {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
+      background: var(--panel);
+    }
+
+    /* En alttaki Mevcut Mangalar bölümü */
+    .catalog-section {
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .catalog-section h2 {
+      margin: 0;
+      font-size: 20px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+    .manga-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 16px;
+    }
+    .manga-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+    .manga-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--accent);
+    }
+    .manga-tag {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #fda4af;
+      font-weight: 700;
+    }
+    .manga-card h3 { margin: 4px 0 6px; font-size: 18px; }
+    .manga-card p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.45; }
+    .open-btn {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      padding: 10px 14px;
+      border-radius: 10px;
+      width: 100%;
+      max-width: none;
+    }
+
+    /* Okuyucu Ekranı */
+    main.reader-shell {
+      display: none;
+      max-width: 960px;
+      margin: 20px auto;
+      padding: 0 12px 48px;
+    }
+    main.reader-shell.active { display: block; }
     .reader-single, .reader-double {
       display: none;
       flex-direction: column;
@@ -102,12 +228,13 @@
   </style>
 </head>
 <body>
-  <header>
+  <header id="readerHeader">
     <div class="title-group">
       <h1 id="chapterTitle">Attack on Titan: Before the Fall — Chapter 0</h1>
       <span id="statusText">CursedManga • Sayfa 1 / 10</span>
     </div>
     <div class="controls">
+      <button id="homeBtn" type="button">Ana Sayfa</button>
       <select id="chapterSelect" aria-label="Bölüm seç"></select>
       <button id="modeSingle" class="active" type="button">Tek Sayfa</button>
       <button id="modeDouble" type="button">Çift Sayfa</button>
@@ -118,7 +245,37 @@
     </div>
   </header>
 
-  <main>
+  <section id="landingView" class="landing">
+    <div class="welcome-hero">
+      <h1 class="welcome-title">CursedManga'ya <span>Hoş Geldin</span></h1>
+      <p class="welcome-sub">
+        Karanlık arşiv, tek/çift sayfa ve kaydırma modlarıyla kesintisiz okuma alanı.
+        Devam etmek için aşağıdaki mangalardan birini seç.
+      </p>
+      <div class="hero-frame">
+        <img id="heroImg" alt="CursedManga giriş görseli" />
+        <div id="heroFallback" class="hero-fallback" style="display:none;">
+          Giriş görseli henüz yüklenmedi. Depoya <code>hero.jpg</code> ekleyip <code>HERO_IMAGE</code> yolunu güncelleyebilirsin.
+        </div>
+      </div>
+    </div>
+
+    <div class="catalog-section">
+      <h2>Mevcut Mangalar</h2>
+      <div class="manga-grid">
+        <article class="manga-card">
+          <div>
+            <div class="manga-tag">Arşiv • Aktif</div>
+            <h3>Attack on Titan: Before the Fall</h3>
+            <p>Chapter 0'dan Final Chapter'a kadar bölüm listesi hazır. Mevcut sayfalar: Chapter 0 (b0).</p>
+          </div>
+          <button id="openBeforeTheFall" class="open-btn" type="button">Mangayı Aç</button>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <main id="readerView" class="reader-shell">
     <section id="singleView" class="reader-single active"></section>
     <section id="doubleView" class="reader-double"></section>
     <section id="scrollView" class="reader-scroll"></section>
@@ -130,6 +287,9 @@
   </main>
 
   <script>
+    // Giriş sayfasında görünecek kendi resminin yolu (örn: "hero.jpg" veya "assets/banner.png")
+    const HERO_IMAGE = "hero.jpg";
+
     const CHAPTER_TITLES = [
       "Chapter 0", "Chapter 1", "Chapter 2", "Chapter 3", "Chapter 3.1", "Chapter 3.2", "Chapter 3.3", "Chapter 3.5",
       "Chapter 4", "Chapter 5", "Chapter 6", "Chapter 7", "Chapter 7.1", "Chapter 8", "Chapter 8.1", "Chapter 9",
@@ -148,7 +308,6 @@
       "Chapter 73", "Chapter 74", "Prologue", "Vol.8 Masters Of Vertical Maneuvering", "Vol.17 Final Chapter: To A New Age"
     ];
 
-    // Görsellerini yüklediğin bölümlerin sayfa sayısını buraya yaz
     const PAGE_COUNTS = {
       "Chapter 0": 10
     };
@@ -179,6 +338,12 @@
     let currentIndex = 0;
     let mode = "single";
 
+    const readerHeader = document.getElementById("readerHeader");
+    const landingView = document.getElementById("landingView");
+    const readerView = document.getElementById("readerView");
+    const heroImg = document.getElementById("heroImg");
+    const heroFallback = document.getElementById("heroFallback");
+
     const chapterTitle = document.getElementById("chapterTitle");
     const chapterSelect = document.getElementById("chapterSelect");
     const singleView = document.getElementById("singleView");
@@ -186,6 +351,35 @@
     const scrollView = document.getElementById("scrollView");
     const pageSelect = document.getElementById("pageSelect");
     const statusText = document.getElementById("statusText");
+
+    function initHeroImage() {
+      if (!HERO_IMAGE) {
+        heroFallback.style.display = "flex";
+        return;
+      }
+      heroImg.src = HERO_IMAGE;
+      heroImg.onerror = () => {
+        heroImg.style.display = "none";
+        heroFallback.style.display = "flex";
+      };
+    }
+
+    function showLanding() {
+      landingView.style.display = "flex";
+      readerView.classList.remove("active");
+      readerHeader.classList.remove("visible");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function openReader() {
+      landingView.style.display = "none";
+      readerView.classList.add("active");
+      readerHeader.classList.add("visible");
+      buildChapterSelect();
+      buildPageSelect();
+      render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
 
     function getCurrentChapter() {
       return CHAPTERS[currentChapterKey];
@@ -299,6 +493,9 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
+    document.getElementById("openBeforeTheFall").onclick = openReader;
+    document.getElementById("homeBtn").onclick = showLanding;
+
     chapterSelect.onchange = (e) => {
       currentChapterKey = e.target.value;
       currentIndex = 0;
@@ -316,9 +513,7 @@
     document.getElementById("bottomPrev").onclick = () => stepPage(-1);
     document.getElementById("bottomNext").onclick = () => stepPage(1);
 
-    buildChapterSelect();
-    buildPageSelect();
-    render();
+    initHeroImage();
   </script>
 </body>
 </html>
