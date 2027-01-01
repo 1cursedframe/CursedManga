@@ -328,7 +328,8 @@
     };
 
     const CHAPTER_COVERS = {
-      "chapter-0": "covers/vol-01.jpg"
+      "chapter-0": "covers/vol-01.jpg",
+      "chapter-1": "covers/b1-cover.jpg"
     };
 
     function slugifyChapter(title) {
@@ -345,9 +346,9 @@
         const cover = CHAPTER_COVERS[key] || null;
         const pages = Array.from({ length: count }, (_, i) => {
           const num = String(i + 1).padStart(2, "0");
-          return key === "chapter-0"
-            ? `pages/b0/b0-${num}.jpg`
-            : `pages/${key}/${num}.jpg`;
+          if (key === "chapter-0") return `pages/b0/b0-${num}.jpg`;
+          if (key === "chapter-1") return `pages/b1/b1-${num}.jpg`;
+          return `pages/${key}/${num}.jpg`;
         });
         return [key, { title, cover, pages }];
       })
