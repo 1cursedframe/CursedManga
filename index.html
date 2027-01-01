@@ -392,15 +392,25 @@
       cardCover.onerror = () => { cardCover.style.display = "none"; };
     }
 
-    function showLanding() {
+    function setReaderHash(chapterKey, pageIdx = 0) {
+      const targetHash = `#before-the-fall/${chapterKey}/p${pageIdx + 1}`;
+      if (location.hash !== targetHash) {
+        history.pushState({ view: "reader", chapterKey, pageIdx }, "", targetHash);
+      }
+    }
+
+    function showLanding(push = true) {
       document.body.classList.remove("reading");
       landingView.style.display = "flex";
       readerView.classList.remove("active");
       readerHeader.classList.remove("visible");
+      if (push && location.hash) {
+        history.pushState({ view: "home" }, "", location.pathname + location.search);
+      }
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
-    function openReader() {
+    function openReader(push = true) {
       document.body.classList.add("reading");
       landingView.style.display = "none";
       readerView.classList.add("active");
@@ -408,7 +418,26 @@
       buildChapterSelect();
       buildPageSelect();
       render();
+      if (push) {
+        setReaderHash(currentChapterKey, currentIndex);
+      }
       window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function syncFromHash() {
+      const match = location.hash.match(/^#before-the-fall\/([a-z0-9-]+)(?:\/p(\d+))?$/);
+      if (!match) {
+        showLanding(false);
+        return;
+      }
+      const [, key, pStr] = match;
+      if (CHAPTERS[key]) {
+        currentChapterKey = key;
+        const maxIdx = Math.max(0, CHAPTERS[key].pages.length - 1);
+        const parsed = pStr ? Number(pStr) - 1 : 0;
+        currentIndex = Math.max(0, Math.min(maxIdx, Number.isFinite(parsed) ? parsed : 0));
+      }
+      openReader(false);
     }
 
     function getCurrentChapter() {
@@ -538,31 +567,40 @@
       const step = mode === "double" ? delta * 2 : delta;
       currentIndex = Math.max(0, Math.min(pages.length - 1, currentIndex + step));
       render();
+      setReaderHash(currentChapterKey, currentIndex);
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
-    document.getElementById("openBeforeTheFall").onclick = openReader;
-    document.getElementById("homeBtn").onclick = showLanding;
+    document.getElementById("openBeforeTheFall").onclick = () => openReader(true);
+    document.getElementById("homeBtn").onclick = () => showLanding(true);
 
     chapterSelect.onchange = (e) => {
       currentChapterKey = e.target.value;
       currentIndex = 0;
       buildPageSelect();
       render();
+      setReaderHash(currentChapterKey, currentIndex);
       window.scrollTo({ top: 0, behavior: "smooth" });
     };
 
     document.getElementById("modeSingle").onclick = () => { mode = "single"; render(); };
     document.getElementById("modeDouble").onclick = () => { mode = "double"; render(); };
     document.getElementById("modeScroll").onclick = () => { mode = "scroll"; render(); };
-    pageSelect.onchange = (e) => { currentIndex = Number(e.target.value); render(); };
+    pageSelect.onchange = (e) => {
+      currentIndex = Number(e.target.value);
+      render();
+      setReaderHash(currentChapterKey, currentIndex);
+    };
     document.getElementById("prevBtn").onclick = () => stepPage(-1);
     document.getElementById("nextBtn").onclick = () => stepPage(1);
     document.getElementById("bottomPrev").onclick = () => stepPage(-1);
     document.getElementById("bottomNext").onclick = () => stepPage(1);
 
+    window.addEventListener("popstate", syncFromHash);
+
     initHeroImage();
     initCardCover();
+    syncFromHash();
   </script>
 </body>
 </html>
