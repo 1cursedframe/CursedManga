@@ -123,16 +123,31 @@
       backdrop-filter: blur(8px);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 18px;
+      overflow: hidden;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 14px;
       transition: transform 0.18s ease, border-color 0.18s ease;
     }
     .manga-card:hover {
       transform: translateY(-3px);
       border-color: var(--accent);
+    }
+    .manga-cover {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      object-fit: cover;
+      object-position: center 20%;
+      display: block;
+      border-bottom: 1px solid var(--border);
+    }
+    .manga-body {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      flex: 1;
     }
     .manga-tag {
       font-size: 11px;
@@ -260,12 +275,15 @@
       <h2>Mevcut Mangalar</h2>
       <div class="manga-grid">
         <article class="manga-card">
-          <div>
-            <div class="manga-tag">Arşiv • Aktif</div>
-            <h3>Attack on Titan: Before the Fall</h3>
-            <p>Chapter 0'dan Final Chapter'a kadar bölüm listesi hazır. Mevcut sayfalar: Chapter 0 (b0).</p>
+          <img id="cardCover" class="manga-cover" alt="Attack on Titan: Before the Fall kapak" style="display:none;" />
+          <div class="manga-body">
+            <div>
+              <div class="manga-tag">Arşiv • Aktif</div>
+              <h3>Attack on Titan: Before the Fall</h3>
+              <p>Chapter 0'dan Final Chapter'a kadar bölüm listesi hazır. Mevcut sayfalar: Chapter 0 (b0).</p>
+            </div>
+            <button id="openBeforeTheFall" class="open-btn" type="button">Mangayı Aç</button>
           </div>
-          <button id="openBeforeTheFall" class="open-btn" type="button">Mangayı Aç</button>
         </article>
       </div>
     </div>
@@ -285,6 +303,7 @@
 
   <script>
     const HERO_IMAGE = "hero.jpg";
+    const CARD_COVER = "covers/vol-01.jpg";
 
     const CHAPTER_TITLES = [
       "Chapter 0", "Chapter 1", "Chapter 2", "Chapter 3", "Chapter 3.1", "Chapter 3.2", "Chapter 3.3", "Chapter 3.5",
@@ -343,6 +362,7 @@
     const landingView = document.getElementById("landingView");
     const readerView = document.getElementById("readerView");
     const coverWrap = document.getElementById("coverWrap");
+    const cardCover = document.getElementById("cardCover");
 
     const chapterTitle = document.getElementById("chapterTitle");
     const chapterSelect = document.getElementById("chapterSelect");
@@ -362,6 +382,13 @@
         `;
       };
       testImg.src = HERO_IMAGE;
+    }
+
+    function initCardCover() {
+      if (!CARD_COVER) return;
+      cardCover.src = CARD_COVER;
+      cardCover.onload = () => { cardCover.style.display = "block"; };
+      cardCover.onerror = () => { cardCover.style.display = "none"; };
     }
 
     function showLanding() {
@@ -534,6 +561,7 @@
     document.getElementById("bottomNext").onclick = () => stepPage(1);
 
     initHeroImage();
+    initCardCover();
   </script>
 </body>
 </html>
