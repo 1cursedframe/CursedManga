@@ -163,13 +163,12 @@
     const CHAPTERS = Object.fromEntries(
       CHAPTER_TITLES.map((title) => {
         const key = slugifyChapter(title);
-        const folder = key === "chapter-0" ? "b1" : key;
         const count = PAGE_COUNTS[title] || 0;
         const pages = Array.from({ length: count }, (_, i) => {
           const num = String(i + 1).padStart(2, "0");
           return key === "chapter-0"
-            ? `pages/b1/b1-${num}.jpg`
-            : `pages/${folder}/${num}.jpg`;
+            ? `pages/b0/b0-${num}.jpg`
+            : `pages/${key}/${num}.jpg`;
         });
         return [key, { title, pages }];
       })
