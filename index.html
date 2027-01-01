@@ -3,185 +3,244 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CursedManga — Okuyucu</title>
+  <title>CursedManga — Attack on Titan: Before the Fall</title>
   <style>
+    :root {
+      --bg: #0d0f14;
+      --panel: #161922;
+      --text: #eef1f7;
+      --muted: #9aa3b8;
+      --accent: #e11d48;
+      --border: #262c3d;
+    }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      background: #0d0f12;
-      color: #f3f4f6;
-      font-family: system-ui, -apple-system, sans-serif;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
     }
     header {
       position: sticky;
       top: 0;
-      z-index: 10;
+      z-index: 20;
       display: flex;
-      gap: 10px;
       flex-wrap: wrap;
+      gap: 10px;
       align-items: center;
       justify-content: space-between;
       padding: 12px 16px;
-      background: rgba(17, 20, 26, 0.95);
-      border-bottom: 1px solid #242933;
+      background: rgba(22, 25, 34, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
     }
-    .brand { font-weight: 700; letter-spacing: 0.3px; }
-    .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    select, button {
-      background: #1a1f29;
-      color: #f3f4f6;
-      border: 1px solid #2e3645;
+    .title-group { display: flex; flex-direction: column; gap: 2px; }
+    .title-group h1 { margin: 0; font-size: 16px; }
+    .title-group span { font-size: 12px; color: var(--muted); }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button, select {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 8px 12px;
-      font-size: 14px;
+      padding: 7px 11px;
+      font-size: 13px;
       cursor: pointer;
     }
-    button:hover { background: #252c3a; }
-    main {
-      max-width: 860px;
-      margin: 0 auto;
-      padding: 16px;
+    button.active { background: var(--accent); border-color: var(--accent); }
+    main { max-width: 960px; margin: 20px auto; padding: 0 12px 48px; }
+    .reader-single, .reader-double {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
     }
-    .reader-webtoon img {
-      display: block;
+    .reader-double .pair {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
       width: 100%;
+    }
+    .reader-scroll {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .reader-single.active, .reader-double.active, .reader-scroll.active { display: flex; }
+    img.page {
+      width: 100%;
+      max-width: 860px;
       height: auto;
-      margin: 0 auto;
-    }
-    .reader-single {
-      text-align: center;
-    }
-    .reader-single img {
-      max-width: 100%;
-      max-height: 85vh;
-      object-fit: contain;
       border-radius: 6px;
+      background: var(--panel);
+      display: block;
     }
-    .pager {
+    .page-error {
+      padding: 18px;
+      border: 1px dashed var(--accent);
+      border-radius: 8px;
+      color: #fda4af;
+      font-size: 13px;
+      text-align: center;
+      width: 100%;
+    }
+    .nav-bottom {
       display: flex;
       justify-content: center;
-      align-items: center;
-      gap: 14px;
-      margin-top: 14px;
+      gap: 12px;
+      margin-top: 20px;
     }
-    .note {
-      margin-top: 24px;
-      padding: 14px;
-      border-radius: 10px;
-      background: #141820;
-      border: 1px solid #232a36;
-      font-size: 13px;
-      color: #b7c0cf;
-      line-height: 1.5;
+    @media (max-width: 720px) {
+      .reader-double .pair { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
   <header>
-    <div class="brand">CursedManga</div>
+    <div class="title-group">
+      <h1 id="chapterTitle">Attack on Titan: Before the Fall — Chapter 0</h1>
+      <span id="statusText">CursedManga • Sayfa 1 / 10</span>
+    </div>
     <div class="controls">
-      <select id="chapterSelect"></select>
-      <button id="modeBtn" type="button">Mod: Alt Alta</button>
+      <select id="chapterSelect" aria-label="Bölüm seç"></select>
+      <button id="modeSingle" class="active" type="button">Tek Sayfa</button>
+      <button id="modeDouble" type="button">Çift Sayfa</button>
+      <button id="modeScroll" type="button">Kaydırma</button>
+      <select id="pageSelect" aria-label="Sayfa seç"></select>
+      <button id="prevBtn" type="button">Önceki</button>
+      <button id="nextBtn" type="button">Sonraki</button>
     </div>
   </header>
 
   <main>
-    <div id="reader" class="reader-webtoon"></div>
-    <div id="pager" class="pager" style="display:none;">
-      <button id="prevBtn" type="button">← Önceki</button>
-      <span id="pageInfo">1 / 1</span>
-      <button id="nextBtn" type="button">Sonraki →</button>
-    </div>
-    <div class="note">
-      Hayran yapımı (fansub) Türkçe çeviri okuyucusu. Orijinal eser hakları ilgili yayıncı ve yapımcılara aittir.
+    <section id="singleView" class="reader-single active"></section>
+    <section id="doubleView" class="reader-double"></section>
+    <section id="scrollView" class="reader-scroll"></section>
+
+    <div class="nav-bottom">
+      <button id="bottomPrev" type="button">Önceki</button>
+      <button id="bottomNext" type="button">Sonraki</button>
     </div>
   </main>
 
   <script>
-    const chapters = [
-      {
-        title: "Attack on Titan: Before the Fall — Bölüm 0",
+    const CHAPTERS = {
+      ch0: {
+        title: "Chapter 0",
         pages: [
-          "pages/b1-01.jpg",
-          "pages/b1-02.jpg",
-          "pages/b1-03.jpg",
-          "pages/b1-04.jpg",
-          "pages/b1-05.jpg",
-          "pages/b1-06.jpg",
-          "pages/b1-07.jpg",
-          "pages/b1-08.jpg",
-          "pages/b1-09.jpg",
-          "pages/b1-10.jpg"
+          "pages/b1/b1-01.jpg",
+          "pages/b1/b1-02.jpg",
+          "pages/b1/b1-03.jpg",
+          "pages/b1/b1-04.jpg",
+          "pages/b1/b1-05.jpg",
+          "pages/b1/b1-06.jpg",
+          "pages/b1/b1-07.jpg",
+          "pages/b1/b1-08.jpg",
+          "pages/b1/b1-09.jpg",
+          "pages/b1/b1-10.jpg"
+        ]
+      },
+      ch1: {
+        title: "Chapter 1",
+        pages: [
+          "pages/ch1/ch1-01.jpg",
+          "pages/ch1/ch1-02.jpg"
         ]
       }
-    ];
+    };
 
-    let chapterIdx = 0;
-    let pageIdx = 0;
-    let mode = "webtoon"; // "webtoon" | "single"
+    const chapterKeys = Object.keys(CHAPTERS);
+    let currentChapterKey = chapterKeys[0];
+    let currentIndex = 0;
+    let mode = "single";
 
+    const chapterTitle = document.getElementById("chapterTitle");
     const chapterSelect = document.getElementById("chapterSelect");
-    const reader = document.getElementById("reader");
-    const pager = document.getElementById("pager");
-    const pageInfo = document.getElementById("pageInfo");
-    const modeBtn = document.getElementById("modeBtn");
+    const singleView = document.getElementById("singleView");
+    const doubleView = document.getElementById("doubleView");
+    const scrollView = document.getElementById("scrollView");
+    const pageSelect = document.getElementById("pageSelect");
+    const statusText = document.getElementById("statusText");
 
-    chapters.forEach((ch, i) => {
-      const opt = document.createElement("option");
-      opt.value = i;
-      opt.textContent = ch.title;
-      chapterSelect.appendChild(opt);
-    });
+    function getCurrentChapter() {
+      return CHAPTERS[currentChapterKey];
+    }
+
+    function createPageElement(src, index, title) {
+      const img = document.createElement("img");
+      img.className = "page";
+      img.src = src;
+      img.alt = `${title} - Sayfa${index + 1}`;
+      img.loading = "lazy";
+      img.onerror = () => {
+        const err = document.createElement("div");
+        err.className = "page-error";
+        err.textContent = `Görsel yüklenemedi: ${src} (dosya adını ve klasör yolunu kontrol et)`; img.replaceWith(err); }; return img; }  function buildChapterSelect() { chapterSelect.innerHTML = ""; chapterKeys.forEach((key) => { const opt = document.createElement("option"); opt.value = key; opt.textContent = CHAPTERS[key].title; chapterSelect.appendChild(opt); }); chapterSelect.value = currentChapterKey; }  function buildPageSelect() { const pages = getCurrentChapter().pages; pageSelect.innerHTML = ""; pages.forEach((_, i) => { const opt = document.createElement("option"); opt.value = i; opt.textContent = `Sayfa ${i + 1}`;
+        pageSelect.appendChild(opt);
+      });
+    }
 
     function render() {
-      const ch = chapters[chapterIdx];
-      reader.innerHTML = "";
+      const chapter = getCurrentChapter();
+      const pages = chapter.pages;
+      currentIndex = Math.max(0, Math.min(pages.length - 1, currentIndex));
 
-      if (mode === "webtoon") {
-        reader.className = "reader-webtoon";
-        pager.style.display = "none";
-        ch.pages.forEach((src, idx) => {
-          const img = document.createElement("img");
-          img.src = src;
-          img.loading = "lazy";
-          img.alt = `Sayfa ${idx + 1}`;
-          reader.appendChild(img);
-        });
-      } else {
-        reader.className = "reader-single";
-        pager.style.display = "flex";
-        const img = document.createElement("img");
-        img.src = ch.pages[pageIdx];
-        img.alt = `Sayfa ${pageIdx + 1}`;
-        reader.appendChild(img);
-        pageInfo.textContent = `${pageIdx + 1} / ${ch.pages.length}`;
+      chapterTitle.textContent = `Attack on Titan: Before the Fall — ${chapter.title}`; chapterSelect.value = currentChapterKey; pageSelect.value = String(currentIndex); statusText.textContent = `CursedManga • ${chapter.title} • Sayfa ${currentIndex + 1} /${pages.length}`;
+
+      singleView.classList.toggle("active", mode === "single");
+      doubleView.classList.toggle("active", mode === "double");
+      scrollView.classList.toggle("active", mode === "scroll");
+
+      document.getElementById("modeSingle").classList.toggle("active", mode === "single");
+      document.getElementById("modeDouble").classList.toggle("active", mode === "double");
+      document.getElementById("modeScroll").classList.toggle("active", mode === "scroll");
+
+      if (mode === "single") {
+        singleView.innerHTML = "";
+        singleView.appendChild(createPageElement(pages[currentIndex], currentIndex, chapter.title));
+      } else if (mode === "double") {
+        doubleView.innerHTML = "";
+        const pair = document.createElement("div");
+        pair.className = "pair";
+        pair.appendChild(createPageElement(pages[currentIndex], currentIndex, chapter.title));
+        if (currentIndex + 1 < pages.length) {
+          pair.appendChild(createPageElement(pages[currentIndex + 1], currentIndex + 1, chapter.title));
+        }
+        doubleView.appendChild(pair);
+      } else if (mode === "scroll") {
+        scrollView.innerHTML = "";
+        pages.forEach((src, i) => scrollView.appendChild(createPageElement(src, i, chapter.title)));
       }
     }
 
-    chapterSelect.addEventListener("change", (e) => {
-      chapterIdx = Number(e.target.value);
-      pageIdx = 0;
+    function stepPage(delta) {
+      const pages = getCurrentChapter().pages;
+      const step = mode === "double" ? delta * 2 : delta;
+      currentIndex = Math.max(0, Math.min(pages.length - 1, currentIndex + step));
       render();
-    });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
 
-    modeBtn.addEventListener("click", () => {
-      mode = mode === "webtoon" ? "single" : "webtoon";
-      modeBtn.textContent = mode === "webtoon" ? "Mod: Alt Alta" : "Mod: Tek Sayfa";
+    chapterSelect.onchange = (e) => {
+      currentChapterKey = e.target.value;
+      currentIndex = 0;
+      buildPageSelect();
       render();
-    });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
 
-    document.getElementById("prevBtn").addEventListener("click", () => {
-      const len = chapters[chapterIdx].pages.length;
-      pageIdx = (pageIdx - 1 + len) % len;
-      render();
-    });
+    document.getElementById("modeSingle").onclick = () => { mode = "single"; render(); };
+    document.getElementById("modeDouble").onclick = () => { mode = "double"; render(); };
+    document.getElementById("modeScroll").onclick = () => { mode = "scroll"; render(); };
+    pageSelect.onchange = (e) => { currentIndex = Number(e.target.value); render(); };
+    document.getElementById("prevBtn").onclick = () => stepPage(-1);
+    document.getElementById("nextBtn").onclick = () => stepPage(1);
+    document.getElementById("bottomPrev").onclick = () => stepPage(-1);
+    document.getElementById("bottomNext").onclick = () => stepPage(1);
 
-    document.getElementById("nextBtn").addEventListener("click", () => {
-      const len = chapters[chapterIdx].pages.length;
-      pageIdx = (pageIdx + 1) % len;
-      render();
-    });
-
+    buildChapterSelect();
+    buildPageSelect();
     render();
   </script>
 </body>
