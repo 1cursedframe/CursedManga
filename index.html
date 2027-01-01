@@ -162,6 +162,21 @@
       padding: 0 12px 48px;
     }
     main.reader-shell.active { display: block; }
+    .chapter-cover-wrap {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      margin-bottom: 18px;
+    }
+    img.chapter-cover {
+      width: 100%;
+      max-width: 440px;
+      height: auto;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+      display: block;
+    }
     .reader-single, .reader-double {
       display: none;
       flex-direction: column;
@@ -257,6 +272,7 @@
   </section>
 
   <main id="readerView" class="reader-shell">
+    <div id="coverWrap" class="chapter-cover-wrap" style="display:none;"></div>
     <section id="singleView" class="reader-single active"></section>
     <section id="doubleView" class="reader-double"></section>
     <section id="scrollView" class="reader-scroll"></section>
@@ -292,6 +308,10 @@
       "Chapter 0": 10
     };
 
+    const CHAPTER_COVERS = {
+      "chapter-0": "covers/vol-01.jpg"
+    };
+
     function slugifyChapter(title) {
       return title
         .toLowerCase()
@@ -303,13 +323,14 @@
       CHAPTER_TITLES.map((title) => {
         const key = slugifyChapter(title);
         const count = PAGE_COUNTS[title] || 0;
+        const cover = CHAPTER_COVERS[key] || null;
         const pages = Array.from({ length: count }, (_, i) => {
           const num = String(i + 1).padStart(2, "0");
           return key === "chapter-0"
             ? `pages/b0/b0-${num}.jpg`
             : `pages/${key}/${num}.jpg`;
         });
-        return [key, { title, pages }];
+        return [key, { title, cover, pages }];
       })
     );
 
@@ -321,6 +342,7 @@
     const readerHeader = document.getElementById("readerHeader");
     const landingView = document.getElementById("landingView");
     const readerView = document.getElementById("readerView");
+    const coverWrap = document.getElementById("coverWrap");
 
     const chapterTitle = document.getElementById("chapterTitle");
     const chapterSelect = document.getElementById("chapterSelect");
@@ -380,6 +402,23 @@
       return img;
     }
 
+    function renderChapterCover(chapter) {
+      coverWrap.innerHTML = "";
+      if (!chapter.cover) {
+        coverWrap.style.display = "none";
+        return;
+      }
+      const img = document.createElement("img");
+      img.className = "chapter-cover";
+      img.src = chapter.cover;
+      img.alt = `${chapter.title} kapak görseli`;
+      img.onerror = () => {
+        coverWrap.style.display = "none";
+      };
+      coverWrap.appendChild(img);
+      coverWrap.style.display = "flex";
+    }
+
     function buildChapterSelect() {
       chapterSelect.innerHTML = "";
       chapterKeys.forEach((key) => {
@@ -423,6 +462,7 @@
 
       chapterTitle.textContent = `Attack on Titan: Before the Fall — ${chapter.title}`;
       chapterSelect.value = currentChapterKey;
+      renderChapterCover(chapter);
 
       singleView.classList.toggle("active", mode === "single");
       doubleView.classList.toggle("active", mode === "double");
