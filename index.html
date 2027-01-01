@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CursedManga — Okuyucu</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #0d0f12;
+      color: #f3f4f6;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: rgba(17, 20, 26, 0.95);
+      border-bottom: 1px solid #242933;
+    }
+    .brand { font-weight: 700; letter-spacing: 0.3px; }
+    .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    select, button {
+      background: #1a1f29;
+      color: #f3f4f6;
+      border: 1px solid #2e3645;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    button:hover { background: #252c3a; }
+    main {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+    .reader-webtoon img {
+      display: block;
+      width: 100%;
+      height: auto;
+      margin: 0 auto;
+    }
+    .reader-single {
+      text-align: center;
+    }
+    .reader-single img {
+      max-width: 100%;
+      max-height: 85vh;
+      object-fit: contain;
+      border-radius: 6px;
+    }
+    .pager {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .note {
+      margin-top: 24px;
+      padding: 14px;
+      border-radius: 10px;
+      background: #141820;
+      border: 1px solid #232a36;
+      font-size: 13px;
+      color: #b7c0cf;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">CursedManga</div>
+    <div class="controls">
+      <select id="chapterSelect"></select>
+      <button id="modeBtn" type="button">Mod: Alt Alta</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="reader" class="reader-webtoon"></div>
+    <div id="pager" class="pager" style="display:none;">
+      <button id="prevBtn" type="button">← Önceki</button>
+      <span id="pageInfo">1 / 1</span>
+      <button id="nextBtn" type="button">Sonraki →</button>
+    </div>
+    <div class="note">
+      Hayran yapımı (fansub) Türkçe çeviri okuyucusu. Orijinal eser hakları ilgili yayıncı ve yapımcılara aittir.
+    </div>
+  </main>
+
+  <script>
+    const chapters = [
+      {
+        title: "Attack on Titan: Before the Fall — Bölüm 1",
+        pages: [
+          "pages/b1-01.jpg",
+          "pages/b1-02.jpg",
+          "pages/b1-03.jpg",
+          "pages/b1-04.jpg",
+          "pages/b1-05.jpg",
+          "pages/b1-06.jpg",
+          "pages/b1-07.jpg",
+          "pages/b1-08.jpg",
+          "pages/b1-09.jpg",
+          "pages/b1-10.jpg"
+        ]
+      }
+    ];
+
+    let chapterIdx = 0;
+    let pageIdx = 0;
+    let mode = "webtoon"; // "webtoon" | "single"
+
+    const chapterSelect = document.getElementById("chapterSelect");
+    const reader = document.getElementById("reader");
+    const pager = document.getElementById("pager");
+    const pageInfo = document.getElementById("pageInfo");
+    const modeBtn = document.getElementById("modeBtn");
+
+    chapters.forEach((ch, i) => {
+      const opt = document.createElement("option");
+      opt.value = i;
+      opt.textContent = ch.title;
+      chapterSelect.appendChild(opt);
+    });
+
+    function render() {
+      const ch = chapters[chapterIdx];
+      reader.innerHTML = "";
+
+      if (mode === "webtoon") {
+        reader.className = "reader-webtoon";
+        pager.style.display = "none";
+        ch.pages.forEach((src, idx) => {
+          const img = document.createElement("img");
+          img.src = src;
+          img.loading = "lazy";
+          img.alt = `Sayfa ${idx + 1}`;
+          reader.appendChild(img);
+        });
+      } else {
+        reader.className = "reader-single";
+        pager.style.display = "flex";
+        const img = document.createElement("img");
+        img.src = ch.pages[pageIdx];
+        img.alt = `Sayfa ${pageIdx + 1}`;
+        reader.appendChild(img);
+        pageInfo.textContent = `${pageIdx + 1} / ${ch.pages.length}`;
+      }
+    }
+
+    chapterSelect.addEventListener("change", (e) => {
+      chapterIdx = Number(e.target.value);
+      pageIdx = 0;
+      render();
+    });
+
+    modeBtn.addEventListener("click", () => {
+      mode = mode === "webtoon" ? "single" : "webtoon";
+      modeBtn.textContent = mode === "webtoon" ? "Mod: Alt Alta" : "Mod: Tek Sayfa";
+      render();
+    });
+
+    document.getElementById("prevBtn").addEventListener("click", () => {
+      const len = chapters[chapterIdx].pages.length;
+      pageIdx = (pageIdx - 1 + len) % len;
+      render();
+    });
+
+    document.getElementById("nextBtn").addEventListener("click", () => {
+      const len = chapters[chapterIdx].pages.length;
+      pageIdx = (pageIdx + 1) % len;
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
