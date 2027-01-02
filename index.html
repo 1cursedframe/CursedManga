@@ -370,7 +370,7 @@
             <div>
               <div class="manga-tag">Arşiv • Aktif</div>
               <h3>Attack on Titan: Before the Fall</h3>
-              <p>Chapter 0'dan Final Chapter'a kadar bölüm listesi hazır. Mevcut sayfalar: Chapter 0 (b0), Chapter 1 (b1).</p>
+              <p>Chapter 0'dan Final Chapter'a kadar bölüm listesi hazır. Mevcut sayfalar: Chapter 0 (b0), Chapter 1 (b1), Chapter 2 (b2).</p>
             </div>
             <button id="openBeforeTheFall" class="open-btn" type="button">Mangayı Aç</button>
           </div>
@@ -417,12 +417,14 @@
 
     const PAGE_COUNTS = {
       "Chapter 0": 10,
-      "Chapter 1": 48
+      "Chapter 1": 48,
+      "Chapter 2": 50
     };
 
     const CHAPTER_COVERS = {
       "chapter-0": "covers/vol-01.jpg",
-      "chapter-1": "covers/b1-cover.jpg"
+      "chapter-1": "covers/b1-cover.jpg",
+      "chapter-2": "covers/b2-cover.jpg"
     };
 
     function slugifyChapter(title) {
@@ -441,6 +443,7 @@
           const num = String(i + 1).padStart(2, "0");
           if (key === "chapter-0") return `pages/b0/b0-${num}.jpg`;
           if (key === "chapter-1") return `pages/b1/b1-${num}.jpg`;
+          if (key === "chapter-2") return `pages/b2/b2-${num}.jpg`;
           return `pages/${key}/${num}.jpg`;
         });
         return [key, { title, cover, pages }];
