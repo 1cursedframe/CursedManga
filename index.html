@@ -346,13 +346,13 @@
         Devam etmek için aşağıdaki mangalardan birini seç.
       </p>
       <div class="social-row" aria-label="Sosyal medya bağlantıları">
-        <a id="instagramLink" class="social-link" href="https://www.instagram.com/1cursed_frame/" target="_blank" rel="noopener noreferrer">
+        <a id="instagramLink" class="social-link" href="https://instagram.com/" target="_blank" rel="noopener noreferrer">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M7.8 2h8.4A5.8 5.8 0 0 1 22 7.8v8.4A5.8 5.8 0 0 1 16.2 22H7.8A5.8 5.8 0 0 1 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2zm0 2A3.8 3.8 0 0 0 4 7.8v8.4A3.8 3.8 0 0 0 7.8 20h8.4a3.8 3.8 0 0 0 3.8-3.8V7.8A3.8 3.8 0 0 0 16.2 4H7.8zm4.2 3.2A4.8 4.8 0 1 1 7.2 12 4.8 4.8 0 0 1 12 7.2zm0 2A2.8 2.8 0 1 0 14.8 12 2.8 2.8 0 0 0 12 9.2zm5.35-3.55a1.15 1.15 0 1 1-1.15 1.15 1.15 1.15 0 0 1 1.15-1.15z"/>
           </svg>
           <span>Instagram</span>
         </a>
-        <a id="tiktokLink" class="social-link" href="https://www.tiktok.com/@1cursed_frame" target="_blank" rel="noopener noreferrer">
+        <a id="tiktokLink" class="social-link" href="https://www.tiktok.com/" target="_blank" rel="noopener noreferrer">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64c.29 0 .58.04.86.13V9.4a6.33 6.33 0 0 0-.86-.06A6.34 6.34 0 0 0 3 15.68a6.34 6.34 0 0 0 10.86 4.48 6.3 6.3 0 0 0 1.86-4.49V8.76a8.26 8.26 0 0 0 4.87 1.57V6.88a4.84 4.84 0 0 1-1-.19z"/>
           </svg>
@@ -394,8 +394,8 @@
   <script>
     const HERO_IMAGE = "hero.jpg";
     const CARD_COVER = "covers/vol-01.jpg";
-    const INSTAGRAM_URL = "https://www.instagram.com/1cursed_frame/";
-    const TIKTOK_URL = "https://www.tiktok.com/@1cursed_frame";
+    const INSTAGRAM_URL = "https://instagram.com/";
+    const TIKTOK_URL = "https://www.tiktok.com/";
 
     const CHAPTER_TITLES = [
       "Chapter 0", "Chapter 1", "Chapter 2", "Chapter 3", "Chapter 3.1", "Chapter 3.2", "Chapter 3.3", "Chapter 3.5",
@@ -451,6 +451,7 @@
     let currentChapterKey = chapterKeys[0];
     let currentIndex = 0;
     let mode = "single";
+    let scrollRafId = null;
 
     const readerHeader = document.getElementById("readerHeader");
     const landingView = document.getElementById("landingView");
@@ -492,10 +493,14 @@
       cardCover.onerror = () => { cardCover.style.display = "none"; };
     }
 
-    function setReaderHash(chapterKey, pageIdx = 0) {
+    function setReaderHash(chapterKey, pageIdx = 0, replace = false) {
       const targetHash = `#before-the-fall/${chapterKey}/p${pageIdx + 1}`;
       if (location.hash !== targetHash) {
-        history.pushState({ view: "reader", chapterKey, pageIdx }, "", targetHash);
+        if (replace) {
+          history.replaceState({ view: "reader", chapterKey, pageIdx }, "", targetHash);
+        } else {
+          history.pushState({ view: "reader", chapterKey, pageIdx }, "", targetHash);
+        }
       }
     }
 
@@ -517,11 +522,13 @@
       readerHeader.classList.add("visible");
       buildChapterSelect();
       buildPageSelect();
-      render();
+      render({ scrollToTarget: true });
       if (push) {
         setReaderHash(currentChapterKey, currentIndex);
       }
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      if (mode !== "scroll") {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
     }
 
     function syncFromHash() {
@@ -547,12 +554,14 @@
     function createPageElement(src, index, title) {
       const img = document.createElement("img");
       img.className = "page";
+      img.dataset.index = String(index);
       img.src = src;
       img.alt = `${title} - Sayfa ${index + 1}`;
       img.loading = "lazy";
       img.onerror = () => {
         const err = document.createElement("div");
         err.className = "page-error";
+        err.dataset.index = String(index);
         err.textContent = `Görsel yüklenemedi: ${src}`;
         img.replaceWith(err);
       };
@@ -613,7 +622,52 @@
       target.appendChild(box);
     }
 
-    function render() {
+    function updateHeaderPageUI(chapter, index) {
+      pageSelect.value = String(index);
+      statusText.textContent = `CursedManga • ${chapter.title} • Sayfa ${index + 1} / ${chapter.pages.length}`;
+    }
+
+    function syncScrollIndex() {
+      if (mode !== "scroll" || !readerView.classList.contains("active")) return;
+      const chapter = getCurrentChapter();
+      if (!chapter || chapter.pages.length === 0) return;
+
+      const items = scrollView.querySelectorAll("[data-index]");
+      if (!items.length) return;
+
+      const headerHeight = readerHeader.offsetHeight || 64;
+      const anchorY = headerHeight + (window.innerHeight - headerHeight) * 0.35;
+
+      let bestIndex = currentIndex;
+      let bestDistance = Infinity;
+
+      items.forEach((el) => {
+        const rect = el.getBoundingClientRect();
+        if (rect.bottom < headerHeight || rect.top > window.innerHeight) return;
+        const center = rect.top + rect.height / 2;
+        const dist = Math.abs(center - anchorY);
+        if (dist < bestDistance) {
+          bestDistance = dist;
+          bestIndex = Number(el.dataset.index);
+        }
+      });
+
+      if (bestIndex !== currentIndex) {
+        currentIndex = bestIndex;
+        updateHeaderPageUI(chapter, currentIndex);
+        setReaderHash(currentChapterKey, currentIndex, true);
+      }
+    }
+
+    function scrollToPageInScrollMode(index) {
+      const target = scrollView.querySelector(`[data-index="${index}"]`);
+      if (!target) return;
+      const headerHeight = readerHeader.offsetHeight || 64;
+      const top = target.getBoundingClientRect().top + window.scrollY - headerHeight - 12;
+      window.scrollTo({ top: Math.max(0, top), behavior: "auto" });
+    }
+
+    function render({ scrollToTarget = false } = {}) {
       const chapter = getCurrentChapter();
       const pages = chapter.pages;
 
@@ -640,8 +694,7 @@
       }
 
       currentIndex = Math.max(0, Math.min(pages.length - 1, currentIndex));
-      pageSelect.value = String(currentIndex);
-      statusText.textContent = `CursedManga • ${chapter.title} • Sayfa ${currentIndex + 1} / ${pages.length}`;
+      updateHeaderPageUI(chapter, currentIndex);
 
       if (mode === "single") {
         singleView.innerHTML = "";
@@ -656,8 +709,14 @@
         }
         doubleView.appendChild(pair);
       } else if (mode === "scroll") {
-        scrollView.innerHTML = "";
-        pages.forEach((src, i) => scrollView.appendChild(createPageElement(src, i, chapter.title)));
+        if (scrollView.dataset.chapterKey !== currentChapterKey || scrollView.childElementCount === 0) {
+          scrollView.innerHTML = "";
+          pages.forEach((src, i) => scrollView.appendChild(createPageElement(src, i, chapter.title)));
+          scrollView.dataset.chapterKey = currentChapterKey;
+        }
+        if (scrollToTarget) {
+          requestAnimationFrame(() => scrollToPageInScrollMode(currentIndex));
+        }
       }
     }
 
@@ -666,9 +725,11 @@
       if (pages.length === 0) return;
       const step = mode === "double" ? delta * 2 : delta;
       currentIndex = Math.max(0, Math.min(pages.length - 1, currentIndex + step));
-      render();
+      render({ scrollToTarget: true });
       setReaderHash(currentChapterKey, currentIndex);
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      if (mode !== "scroll") {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
     }
 
     function handleLogoClick(e) {
@@ -684,24 +745,47 @@
     chapterSelect.onchange = (e) => {
       currentChapterKey = e.target.value;
       currentIndex = 0;
+      scrollView.dataset.chapterKey = "";
       buildPageSelect();
-      render();
+      render({ scrollToTarget: true });
       setReaderHash(currentChapterKey, currentIndex);
       window.scrollTo({ top: 0, behavior: "smooth" });
     };
 
-    document.getElementById("modeSingle").onclick = () => { mode = "single"; render(); };
-    document.getElementById("modeDouble").onclick = () => { mode = "double"; render(); };
-    document.getElementById("modeScroll").onclick = () => { mode = "scroll"; render(); };
+    document.getElementById("modeSingle").onclick = () => {
+      mode = "single";
+      render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+    document.getElementById("modeDouble").onclick = () => {
+      mode = "double";
+      render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+    document.getElementById("modeScroll").onclick = () => {
+      const targetPage = currentIndex;
+      mode = "scroll";
+      render({ scrollToTarget: false });
+      requestAnimationFrame(() => scrollToPageInScrollMode(targetPage));
+    };
     pageSelect.onchange = (e) => {
       currentIndex = Number(e.target.value);
-      render();
+      render({ scrollToTarget: true });
       setReaderHash(currentChapterKey, currentIndex);
     };
     document.getElementById("prevBtn").onclick = () => stepPage(-1);
     document.getElementById("nextBtn").onclick = () => stepPage(1);
     document.getElementById("bottomPrev").onclick = () => stepPage(-1);
     document.getElementById("bottomNext").onclick = () => stepPage(1);
+
+    window.addEventListener("scroll", () => {
+      if (mode !== "scroll" || !readerView.classList.contains("active")) return;
+      if (scrollRafId) return;
+      scrollRafId = requestAnimationFrame(() => {
+        scrollRafId = null;
+        syncScrollIndex();
+      });
+    }, { passive: true });
 
     window.addEventListener("popstate", syncFromHash);
 
