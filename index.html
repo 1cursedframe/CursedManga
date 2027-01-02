@@ -117,6 +117,23 @@
       background: rgba(13, 15, 20, 0.45);
       backdrop-filter: blur(4px);
     }
+    .hero-avatar-wrap {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 2px solid var(--accent);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+      background: #0d0f14;
+      flex-shrink: 0;
+    }
+    .hero-avatar-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scale(1.18);
+      display: block;
+    }
     .welcome-title {
       margin: 0;
       font-size: clamp(38px, 7vw, 68px);
@@ -340,6 +357,9 @@
 
   <section id="landingView" class="landing">
     <div class="welcome-hero">
+      <div class="hero-avatar-wrap">
+        <img src="logo.jpg" alt="CursedManga Logo" />
+      </div>
       <h1 class="welcome-title">CursedManga'ya <span>Hoş Geldin</span></h1>
       <p class="welcome-sub">
         Karanlık arşiv, tek/çift sayfa ve kaydırma modlarıyla kesintisiz okuma alanı.
